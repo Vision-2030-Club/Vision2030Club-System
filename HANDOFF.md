@@ -111,6 +111,13 @@ docs/                 how each part works
   2026-12-17, **not yet applied**): a public page where companies and
   students register for a project's fair, and a managers' page with the
   lists. See `docs/career-fair.md`.
+- **Career Fair: members and a live Google Sheet** (club migration `0080`,
+  written 2026-12-17, **not yet applied**; needs `0079`): the HR
+  team reads the registrations, as the managers and the Presidency do; the
+  project's other members see the counts and the link only; and every
+  registration lands in one Google Sheet per project with
+  two tabs, Students and Companies, made in the Google account connected
+  under Admin → Google (the IT team's). See `docs/career-fair.md`.
 - The real club is in the database (98 active members when it was loaded on
   2026-09-16). The management team has tested it in rounds since; what each
   round changed is in `docs/data-and-testing.md`.

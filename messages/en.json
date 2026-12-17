@@ -2703,7 +2703,14 @@
       "qrAlt": "QR code of the registration link",
       "qrDownload": "Download the QR code",
       "noCompanies": "No companies have registered yet.",
-      "noStudents": "No students have registered yet."
+      "noStudents": "No students have registered yet.",
+      "countsOnly": "Names and contact details are visible to the project’s managers, the Presidency and HR only.",
+      "sheet": "Registrations Google Sheet",
+      "sheetNone": "Not created yet. It appears when registration is opened or with the first registration, or press Sync now.",
+      "sheetHint": "Two tabs, Students and Companies: every registration is added to its tab as a row. A row Google missed is added with the next one. Sync now rewrites both tabs from the system and clears anything typed in them by hand. It holds the public’s personal data, so it is shared with nobody: share it from the owning account with named people only.",
+      "sheetOwner": "Owned by the Google account",
+      "sheetNotConnected": "Google is not connected yet: a Super Admin connects the IT account under Admin → Google.",
+      "sheetSync": "Sync now"
     },
     "errors": {
       "company_invalid": "Please write the organization’s name.",
@@ -2719,7 +2726,9 @@
       "registration_closed": "Registration is closed at the moment.",
       "forbidden": "Only the project’s managers can do this.",
       "network": "We could not send your details. Check your connection and try again; what you typed has been kept.",
-      "unexpected": "Something went wrong. Try again."
+      "unexpected": "Something went wrong. Try again.",
+      "google_not_connected": "Google is not connected: a Super Admin connects it under Admin → Google.",
+      "sheet_failed": "The Google Sheet could not be updated. Try again in a minute."
     }
   }
 }

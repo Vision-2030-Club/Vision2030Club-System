@@ -291,6 +291,26 @@ export async function ensureColumns(spreadsheetId: string, sheetId: number, coun
   });
 }
 
+/**
+ * The same for rows. A new tab has 1000, and only an append grows it:
+ * writeTab cannot write past the grid either.
+ */
+export async function ensureRows(spreadsheetId: string, sheetId: number, count: number): Promise<void> {
+  const data = await googleFetch(
+    SHEETS_API,
+    `/spreadsheets/${spreadsheetId}?fields=sheets.properties(sheetId,gridProperties.rowCount)`,
+  );
+  const sheet = ((data.sheets ?? []) as { properties: { sheetId: number; gridProperties?: { rowCount?: number } } }[]).find(
+    (s) => s.properties.sheetId === sheetId,
+  );
+  const have = sheet?.properties.gridProperties?.rowCount ?? 1000;
+  if (have >= count) return;
+  await googleFetch(SHEETS_API, `/spreadsheets/${spreadsheetId}:batchUpdate`, {
+    method: 'POST',
+    body: JSON.stringify({ requests: [{ appendDimension: { sheetId, dimension: 'ROWS', length: count - have } }] }),
+  });
+}
+
 /** Reads back one tab's cells. */
 export async function readTab(spreadsheetId: string, sheetTitle: string): Promise<string[][]> {
   const range = `${quoted(sheetTitle)}!A1:Z10000`;

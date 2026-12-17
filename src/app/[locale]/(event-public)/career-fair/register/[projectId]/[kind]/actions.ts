@@ -2,6 +2,7 @@
 
 import { getTranslations } from 'next-intl/server';
 import { emailDomainExists } from '@/lib/careerFair/emailDomain';
+import { kickCareerFairSheet } from '@/lib/careerFair/sheet';
 import { checkCompany, checkStudent, type Problems } from '@/lib/careerFair/validate';
 import { UUID } from '@/lib/eventAttendance/api';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -46,5 +47,9 @@ export async function registerAction(_previous: RegisterState, formData: FormDat
     console.error('career fair registration failed', error.code);
     return { error: t('unexpected') };
   }
-  return { done: created ? 'created' : 'already' };
+  if (!created) return { done: 'already' };
+
+  // Into the registrations Google Sheet (0080), after the person is answered.
+  kickCareerFairSheet(projectId);
+  return { done: 'created' };
 }

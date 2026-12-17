@@ -53,16 +53,59 @@ told they are already registered; what was stored first is kept.
 
 ## Who may do what
 
-The project's managers (`projects.manage`) read the registrations and open or
-close them, at `projects/<id>/career-fair`. Nobody else has a role yet. The
-tables hold the public's personal data, so Row Level Security is on with no
-policies, and only the `career_fair_*` functions touch them. The registering
-functions are granted to the service role alone.
+At `projects/<id>/career-fair`:
+
+| Role | Who | May |
+|---|---|---|
+| `manager` | `projects.manage` over the project (its PMs, the Presidency, the Super Admin) | everything: open and close registration, Sync now |
+| `hr` | every active member of the HR team, since `0080` | read everything: the counts, the link and QR code, both lists, the sheet's address |
+| `member` | on the project (`app.is_on_project`), since `0080` | the counts, the link and QR code. No names or contact details, and not the sheet |
+
+Only managers, the Presidency and HR see the registrations (the club's
+decision, 2026-12-18). The database does not send a member the lists, so
+nothing on the page hides them.
+
+A member's project page opens straight into the Career Fair; "Project
+details" leads back to the project's own page and its tasks.
+
+The tables hold the public's personal data, so Row Level Security is on with
+no policies, and only the `career_fair_*` functions touch them.
+`career_fair_overview` answers by role (`app.career_fair_role`);
+opening and closing stays `app.is_career_fair_manager`. The registering and
+sheet functions are granted to the service role alone.
+
+## The Google Sheet (0080)
+
+One Google Sheet per project, **Students** and **Companies** tabs, a row per
+registration (`src/lib/careerFair/sheet.ts`):
+
+- Made in the Google account connected under **Admin → Google** — the IT
+  team's — and remembered in `career_fair_settings.sheet_id` / `sheet_url`.
+  The page names that account under the link.
+- Made when a manager opens registration, or with the first registration, or
+  by **Sync now**. A sheet deleted in Drive is made again.
+- After each registration (`after()`, once the person has been answered) the
+  app adds every row the sheet does not have yet, known by its Registration
+  ID. Google being down never fails a registration, and a row it missed
+  arrives with the next one. A row deleted by hand comes back the same way.
+- **Sync now** rewrites both tabs from the database and clears anything typed
+  in them by hand. Opening registration does not.
+- One writer at a time: `career_fair_lock_sheet`, which lapses after five
+  minutes. A registration waits two minutes for it, Sync now twenty seconds.
+- Headers and universities are in English, like the club's other sheets.
+- It holds the public's personal data, so link sharing is switched off on
+  every rebuild: share it from the IT account with named people only.
+
+## Setup for 0080, by a person
+
+1. Apply club migration `0080` (it needs `0079`).
+2. Make sure Admin → Google is connected with the IT team's account.
+3. On the Career Fair page, press **Sync now** once: the sheet is made with
+   every registration so far, and its link appears on the page.
 
 ## Not built yet
 
-- Confirmation messages, exporting the lists, and correcting or removing a
-  registration.
+- Confirmation messages, and correcting or removing a registration.
 - A rate limit on the forms, beyond the hidden field for bots.
 - Everything after registration (booths, check-in, and so on).
 
@@ -72,3 +115,9 @@ functions are granted to the service role alone.
   `validate.ts` and the database together.
 - A later migration that changes `project_components_component_key_check` must
   start from `0079`'s list.
+- A later migration that replaces `my_component_access()` must start from
+  `0080`'s, or the Career Fair's HR and members lose their way in.
+- Read the database and the sheet **inside** `withSheetLock`. Reading before
+  it, then writing, wipes rows added in between.
+- The sheet is written with the service role. `syncSheetAction` checks the
+  caller is a manager itself; keep that check if the button moves.
