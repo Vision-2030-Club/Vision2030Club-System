@@ -28,6 +28,7 @@ export type NavIconName =
   | 'stage'
   | 'register'
   | 'mail'
+  | 'chat'
   | 'qr'
   | 'back'
   | 'menu';
@@ -162,6 +163,12 @@ const GLYPHS: Record<NavIconName, ReactNode> = {
     <>
       <rect x="3" y="5" width="18" height="14" rx="2.5" />
       <path d="m3.5 7.5 8.5 6 8.5-6" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M12 3.5a8.5 8.5 0 0 0-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1 0 12 3.5Z" />
+      <path d="M9 10.5h6M9 13.5h4" />
     </>
   ),
   qr: (

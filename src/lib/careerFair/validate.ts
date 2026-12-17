@@ -10,7 +10,7 @@ import { internationalPhone } from '@/lib/quroosh/phones';
  */
 
 /** In the order the registration page offers them. */
-export const KINDS = ['student', 'company'] as const;
+export const KINDS = ['company', 'student'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export type CompanyInput = {

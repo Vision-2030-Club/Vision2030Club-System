@@ -2600,7 +2600,7 @@
     }
   },
   "careerFair": {
-    "name": "Career Fair",
+    "name": "The Career Guidance Exhibition",
     "universities": {
       "ksu": "King Saud University",
       "imamu": "Imam Mohammad Ibn Saud Islamic University",
@@ -2650,32 +2650,31 @@
     },
     "register": {
       "title": "Register for {name}",
-      "choose": "Are you registering as a student or as a company?",
       "back": "Change choice",
       "company": {
         "option": "Companies",
-        "hint": "Take part or sponsor",
+        "hint": "Participate or Sponsor",
         "title": "Company registration",
         "done": "Your company is registered. We will contact you using the details you gave."
       },
       "student": {
         "option": "Students",
-        "hint": "Attend the fair",
+        "hint": "Early Registration",
         "title": "Student registration",
         "done": "You are registered. We look forward to seeing you."
       },
       "fields": {
-        "company_name": "Company name",
-        "contact_name": "Contact person’s full name",
-        "contact": "Contact person’s phone or email",
-        "sponsorship": "Would you like to sponsor the event?",
+        "company_name": "Organization name",
+        "contact_name": "Full name of the organization’s contact person",
+        "contact": "Contact method (mobile number or email)",
+        "sponsorship": "Interest in sponsorship opportunities",
         "name": "Full name",
         "university": "University",
         "university_other": "University name",
         "email": "Email",
         "phone": "Phone number"
       },
-      "contactHint": "Write either one. A number from outside Saudi Arabia needs its country code, for example +971.",
+      "contactHint": "A number from outside Saudi Arabia needs its country code, for example +971.",
       "phoneHint": "A number from outside Saudi Arabia needs its country code, for example +971.",
       "universityPick": "Choose your university",
       "yes": "Yes",
@@ -2684,7 +2683,10 @@
       "sending": "Sending…",
       "already": "You are already registered with these details. There is nothing more to do.",
       "closed": "Registration is closed at the moment.",
-      "notFound": "This registration link is not valid."
+      "notFound": "This registration link is not valid.",
+      "contactUs": "Contact us",
+      "whatsapp": "WhatsApp",
+      "email": "Email"
     },
     "manage": {
       "projectDetails": "Project details",
@@ -2704,7 +2706,7 @@
       "noStudents": "No students have registered yet."
     },
     "errors": {
-      "company_invalid": "Please write the company name.",
+      "company_invalid": "Please write the organization’s name.",
       "name_invalid": "Please write the first and last name, in letters only.",
       "contact_invalid": "Please write a phone number or an email address.",
       "phone_invalid": "Please check the phone number.",

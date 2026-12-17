@@ -4,7 +4,9 @@ Part of the project handoff — start at [`HANDOFF.md`](../HANDOFF.md).
 
 A project that runs a career fair attaches this component. Its first part is
 **early registration**: one public page where a visitor chooses Companies or
-Students and fills in that form.
+Students and fills in that form. On the public pages it is called "The Career
+Guidance Exhibition" in English (`careerFair.name`); the heading itself shows
+the project's own name.
 
 **State:** club migration `0079`, written 2026-12-17 and **not yet applied**.
 Until it is, the component cannot be attached and its public page says the
@@ -21,11 +23,12 @@ link is not valid.
 
 `/<locale>/career-fair/register/<project id>` shows the two choices. Each form
 has its own address, `…/company` and `…/student`, so a link can go straight to
-one of them.
+one of them. Every public page ends with the club's WhatsApp number and email
+as links (`FairContact.tsx`, where they are changed).
 
 | Form | Questions |
 |---|---|
-| Company | Company name, contact person's name, their phone **or** email (one field), whether they would like to sponsor |
+| Company | Organization name, contact person's name, their phone **or** email (one field), whether they are interested in sponsoring |
 | Student | Name, university (a list, with Other), email, mobile |
 
 The rules are in `src/lib/careerFair/validate.ts`. The form runs them to mark
