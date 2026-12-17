@@ -5,12 +5,13 @@ import { NavIcon } from '@/components/NavIcons';
 import { Alert } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { KINDS } from '@/lib/careerFair/validate';
+import { FairContact } from './FairContact';
 import { loadFair } from './fair';
 
 /**
  * The career fair's public registration (0079): /career-fair/register/<club
- * project id>. The club's logo, then two squares, students above companies,
- * each leading to its form.
+ * project id>. The club's logo, then two squares, companies above students,
+ * each leading to its form, and the club's contact links at the foot.
  */
 export default async function CareerFairRegisterPage({
   params,
@@ -43,7 +44,6 @@ export default async function CareerFairRegisterPage({
         </h1>
         {fair?.registration_open ? (
           <>
-            <p className="mt-2 text-sm text-ink-muted">{t('register.choose')}</p>
             <ul className="mt-7 space-y-5">
               {KINDS.map((kind) => (
                 <li key={kind}>
@@ -66,6 +66,7 @@ export default async function CareerFairRegisterPage({
             <Alert tone="warn">{fair ? t('register.closed') : t('register.notFound')}</Alert>
           </div>
         )}
+        <FairContact />
       </main>
     </div>
   );

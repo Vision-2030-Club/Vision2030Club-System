@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Alert, Card, PageHeader } from '@/components/ui';
 import { KINDS } from '@/lib/careerFair/validate';
 import { EventFrame } from '../../../../EventFrame';
+import { FairContact } from '../FairContact';
 import { loadFair } from '../fair';
 import { RegisterForm } from './RegisterForm';
 
@@ -39,6 +40,7 @@ export default async function CareerFairFormPage({
       ) : (
         <Alert tone="warn">{t('register.notFound')}</Alert>
       )}
+      <FairContact />
     </EventFrame>
   );
 }
