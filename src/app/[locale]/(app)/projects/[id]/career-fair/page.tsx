@@ -4,9 +4,9 @@ import { ActionForm } from '@/components/ActionForm';
 import { StatTile } from '@/components/charts/BarList';
 import { Alert, Badge, Card, EmptyState, PageHeader } from '@/components/ui';
 import type { CareerFairOverview } from '@/lib/careerFair/types';
+import { FAIR_UNIVERSITIES } from '@/lib/careerFair/universities';
 import { formatDate, localized } from '@/lib/format';
 import { getMyComponentAccess } from '@/lib/interviews/access';
-import { UNIVERSITIES } from '@/lib/interviews/types';
 import { qrDataUrls } from '@/lib/links';
 import { siteUrl } from '@/lib/site';
 import { createClient } from '@/lib/supabase/server';
@@ -28,7 +28,7 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
   if (access?.role !== 'manager') notFound();
 
   const t = await getTranslations('careerFair');
-  const tUniversities = await getTranslations('interviews.universities');
+  const tUniversities = await getTranslations('careerFair.universities');
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('career_fair_overview', { p_project: id });
 
@@ -52,7 +52,7 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
   const link = `${siteUrl()}/${locale}/career-fair/register/${id}`;
   const qr = await qrDataUrls(link);
   const universityName = (key: string, other: string | null) => {
-    const known = UNIVERSITIES.find((u) => u === key);
+    const known = FAIR_UNIVERSITIES.find((u) => u === key);
     return other ?? (known ? tUniversities(known) : key);
   };
 

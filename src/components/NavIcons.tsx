@@ -24,6 +24,7 @@ export type NavIconName =
   | 'admin'
   | 'interviews'
   | 'company'
+  | 'student'
   | 'stage'
   | 'register'
   | 'mail'
@@ -130,6 +131,14 @@ const GLYPHS: Record<NavIconName, ReactNode> = {
       <path d="M4 20.5V5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5v15" />
       <path d="M15 10h3.5A1.5 1.5 0 0 1 20 11.5v9" />
       <path d="M2.75 20.5h18.5M7.5 8h4M7.5 11.5h4M7.5 15h4M17 14v.01M17 17v.01" />
+    </>
+  ),
+  // A graduation cap.
+  student: (
+    <>
+      <path d="M12 4.5 2.5 9.25 12 14l9.5-4.75z" />
+      <path d="M6.5 11.5v4.25c0 1.5 2.5 2.75 5.5 2.75s5.5-1.25 5.5-2.75V11.5" />
+      <path d="M21.5 9.25v5.5" />
     </>
   ),
   // A person stepping through a doorway: the floor, where stages move.

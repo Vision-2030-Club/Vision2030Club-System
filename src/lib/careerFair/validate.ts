@@ -1,4 +1,4 @@
-import { UNIVERSITIES } from '@/lib/interviews/types';
+import { FAIR_UNIVERSITIES } from '@/lib/careerFair/universities';
 import { internationalPhone } from '@/lib/quroosh/phones';
 
 /**
@@ -9,7 +9,8 @@ import { internationalPhone } from '@/lib/quroosh/phones';
  * A field's problem is a key of `careerFair.errors` in the catalogs.
  */
 
-export const KINDS = ['company', 'student'] as const;
+/** In the order the registration page offers them. */
+export const KINDS = ['student', 'company'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export type CompanyInput = {
@@ -118,7 +119,7 @@ export function checkStudent(formData: FormData): Checked<StudentInput> {
   if (!name) problems.name = 'name_invalid';
 
   const university = field(formData, 'university');
-  if (!(UNIVERSITIES as readonly string[]).includes(university)) problems.university = 'university_missing';
+  if (!(FAIR_UNIVERSITIES as readonly string[]).includes(university)) problems.university = 'university_missing';
   const other = university === 'other' ? field(formData, 'university_other') : null;
   if (other !== null && (other.length < 2 || other.length > MAX_NAME)) {
     problems.university_other = 'university_other_missing';
