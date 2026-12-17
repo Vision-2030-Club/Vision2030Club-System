@@ -22,7 +22,7 @@ export default async function CareerFairFormPage({
   const fair = await loadFair(projectId);
 
   return (
-    <EventFrame theme={null} name={fair ? (locale === 'ar' ? fair.name_ar : fair.name_en) : t('name')}>
+    <EventFrame theme={null} name={t('name')}>
       {fair ? (
         <>
           <PageHeader

@@ -11,7 +11,8 @@ import { loadFair } from './fair';
 /**
  * The career fair's public registration (0079): /career-fair/register/<club
  * project id>. The club's logo, then two squares, companies above students,
- * each leading to its form, and the club's contact links at the foot.
+ * each leading to its form. The heading carries the component's public name
+ * from the catalog (`careerFair.name`), not the project's, and the club's contact links at the foot.
  */
 export default async function CareerFairRegisterPage({
   params,
@@ -23,7 +24,6 @@ export default async function CareerFairRegisterPage({
   const t = await getTranslations('careerFair');
   const tApp = await getTranslations('app');
   const fair = await loadFair(projectId);
-  const name = fair ? (locale === 'ar' ? fair.name_ar : fair.name_en) : null;
 
   return (
     <div className="flex min-h-dvh flex-col px-4 pb-10 pt-3">
@@ -40,7 +40,7 @@ export default async function CareerFairRegisterPage({
           className="h-32 w-auto"
         />
         <h1 className="mt-5 text-balance text-2xl font-semibold tracking-tight text-ink">
-          {name ? t('register.title', { name }) : t('name')}
+          {fair ? t('register.title', { name: t('name') }) : t('name')}
         </h1>
         {fair?.registration_open ? (
           <>
