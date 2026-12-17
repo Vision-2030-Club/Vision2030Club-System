@@ -215,7 +215,7 @@
     "componentEditionHint": "Mock Interviews only; ignored for Outreach and Quroosh.",
     "component_quroosh": "Quroosh",
     "component_event_attendance": "Event attendance",
-    "component_career_fair": "Career Fair"
+    "component_career_fair": "The Career Guidance Exhibition"
   },
   "tasks": {
     "title": "Tasks",
@@ -2674,8 +2674,8 @@
         "email": "Email",
         "phone": "Phone number"
       },
-      "contactHint": "A number from outside Saudi Arabia needs its country code, for example +971.",
-      "phoneHint": "A number from outside Saudi Arabia needs its country code, for example +971.",
+      "contactHint": "Write the number with its country code, for example +966.",
+      "phoneHint": "Write the number with its country code, for example +966.",
       "universityPick": "Choose your university",
       "yes": "Yes",
       "no": "No",
@@ -2690,7 +2690,7 @@
     },
     "manage": {
       "projectDetails": "Project details",
-      "notReady": "Career Fair is not ready yet: migration 0079 has to be applied to the club database.",
+      "notReady": "The Career Guidance Exhibition is not ready yet: migration 0079 has to be applied to the club database.",
       "companies": "Companies",
       "students": "Students",
       "sponsorshipRequests": "Sponsorship requests",

@@ -5,8 +5,7 @@ Part of the project handoff — start at [`HANDOFF.md`](../HANDOFF.md).
 A project that runs a career fair attaches this component. Its first part is
 **early registration**: one public page where a visitor chooses Companies or
 Students and fills in that form. On the public pages it is called "The Career
-Guidance Exhibition" in English (`careerFair.name`); the heading itself shows
-the project's own name.
+Guidance Exhibition" in English (`careerFair.name`) and "معرض التوظيف" in Arabic, whatever the project is named.
 
 **State:** club migration `0079`, written 2026-12-17 and **not yet applied**.
 Until it is, the component cannot be attached and its public page says the
