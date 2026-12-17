@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { fail, ok, requiredText, type ActionResult } from '@/lib/actions';
-import { kickCareerFairSheetSync, syncCareerFairSheet } from '@/lib/careerFair/sheet';
+import { kickCareerFairSheet, syncCareerFairSheet } from '@/lib/careerFair/sheet';
 import { GoogleNotConnectedError } from '@/lib/google/auth';
 import { getMyComponentAccess } from '@/lib/interviews/access';
 import { createClient } from '@/lib/supabase/server';
@@ -24,7 +24,7 @@ export async function setRegistrationAction(_previous: ActionResult, formData: F
   }
   // Opening makes the registrations sheet (0080) if there is none yet, so the
   // first registrations have one file to land in. Never fails the action.
-  if (open) kickCareerFairSheetSync(projectId);
+  if (open) kickCareerFairSheet(projectId);
   revalidatePath(`/${locale}/projects/${projectId}/career-fair`);
   return ok();
 }

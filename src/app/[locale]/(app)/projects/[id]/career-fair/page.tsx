@@ -19,8 +19,9 @@ import { setRegistrationAction, syncSheetAction } from './actions';
  * code, opening and closing it, the registrations Google Sheet (0080), and
  * the companies and students registered so far.
  *
- * Managers do everything. The project's members (0080) read it: the link,
- * the sheet's address and both lists, without the buttons.
+ * Managers (the project's PMs and the Presidency) do everything. The HR team
+ * reads it all, without the buttons. The project's other members see the
+ * counts and the link only: the database does not send them the rest (0080).
  */
 export default async function CareerFairPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -29,23 +30,25 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
   const access = (await getMyComponentAccess()).find(
     (row) => row.project_id === id && row.component_key === 'career_fair',
   );
-  if (access?.role !== 'manager' && access?.role !== 'member') notFound();
+  if (access?.role !== 'manager' && access?.role !== 'hr' && access?.role !== 'member') notFound();
   const manager = access.role === 'manager';
+  const reader = manager || access.role === 'hr';
 
   const t = await getTranslations('careerFair');
   const tUniversities = await getTranslations('careerFair.universities');
   const supabase = await createClient();
-  const [{ data, error }, google] = await Promise.all([
+  const [{ data, error }, { data: project }, google] = await Promise.all([
     supabase.rpc('career_fair_overview', { p_project: id }),
+    // The HR team may open this page without being able to see the project's own.
+    supabase.from('projects').select('id').eq('id', id).maybeSingle(),
     // Which Google account owns the sheet (the IT team's), for the hint.
-    isGoogleConfigured() ? getCredentials().catch(() => null) : Promise.resolve(null),
+    reader && isGoogleConfigured() ? getCredentials().catch(() => null) : Promise.resolve(null),
   ]);
   const googleEmail = google?.google_email ?? null;
 
   const header = (
     <PageHeader
-      // A member's project page opens straight back into this one.
-      back={manager ? { href: `/projects/${id}?details=1`, label: t('manage.projectDetails') } : undefined}
+      back={project ? { href: `/projects/${id}?details=1`, label: t('manage.projectDetails') } : undefined}
       title={t('name')}
       description={localized(access, 'name', locale)}
     />
@@ -60,6 +63,11 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
   }
 
   const { registration_open: open, sheet_url: sheetUrl, companies, students } = data as CareerFairOverview;
+  const counts = {
+    companies: data.company_count ?? companies?.length ?? 0,
+    sponsors: data.sponsorship_count ?? companies?.filter((c) => c.sponsorship).length ?? 0,
+    students: data.student_count ?? students?.length ?? 0,
+  };
   const link = `${siteUrl()}/${locale}/career-fair/register/${id}`;
   const qr = await qrDataUrls(link);
   const universityName = (key: string, other: string | null) => {
@@ -72,12 +80,12 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
       {header}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatTile label={t('manage.companies')} value={String(companies.length)} />
+        <StatTile label={t('manage.companies')} value={String(counts.companies)} />
         <StatTile
           label={t('manage.sponsorshipRequests')}
-          value={String(companies.filter((c) => c.sponsorship).length)}
+          value={String(counts.sponsors)}
         />
-        <StatTile label={t('manage.students')} value={String(students.length)} />
+        <StatTile label={t('manage.students')} value={String(counts.students)} />
       </div>
 
       <Card className="space-y-4">
@@ -119,89 +127,95 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
         </div>
       </Card>
 
-      <Card className="space-y-3">
-        <div>
-          <h2 className="font-semibold text-ink">{t('manage.sheet')}</h2>
-          {sheetUrl ? (
-            <p className="mt-1 break-all text-sm" dir="ltr">
-              <a href={sheetUrl} target="_blank" rel="noreferrer" className="text-brand-700 underline">
-                {sheetUrl}
-              </a>
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-ink-muted">{t('manage.sheetNone')}</p>
-          )}
-          <p className="mt-1 text-xs text-ink-muted">{t('manage.sheetHint')}</p>
-          {googleEmail ? (
-            <p className="mt-1 text-xs text-ink-muted">
-              {t('manage.sheetOwner')}{' '}
-              <span className="ltr-nums" dir="ltr">
-                {googleEmail}
-              </span>
-            </p>
-          ) : manager ? (
-            <p className="mt-1 text-xs text-ink-muted">{t('manage.sheetNotConnected')}</p>
-          ) : null}
-        </div>
-        {manager ? (
-          <ActionForm action={syncSheetAction} submitLabel={t('manage.sheetSync')} variant="secondary">
-            <input type="hidden" name="project_id" value={id} />
-            <input type="hidden" name="locale" value={locale} />
-          </ActionForm>
-        ) : null}
-      </Card>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold text-ink">{t('manage.companies')}</h2>
-        {companies.length === 0 ? (
-          <EmptyState>{t('manage.noCompanies')}</EmptyState>
-        ) : (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface shadow-sm">
-            {companies.map((company) => (
-              <li key={company.id} className="space-y-1 p-4 text-sm text-ink-muted">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-base font-semibold text-ink">{company.company_name}</span>
-                  {company.sponsorship ? <Badge tone="brand">{t('manage.wantsSponsorship')}</Badge> : null}
-                  <span className="ms-auto text-xs">{formatDate(company.created_at, locale)}</span>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  <span>{company.contact_name}</span>
-                  <span className="ltr-nums break-all" dir="ltr">
-                    {company.phone ?? company.email}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-semibold text-ink">{t('manage.students')}</h2>
-        {students.length === 0 ? (
-          <EmptyState>{t('manage.noStudents')}</EmptyState>
-        ) : (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface shadow-sm">
-            {students.map((student) => (
-              <li key={student.id} className="space-y-1 p-4 text-sm text-ink-muted">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-base font-semibold text-ink">{student.name}</span>
-                  <span className="ms-auto text-xs">{formatDate(student.created_at, locale)}</span>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  <span>{universityName(student.university, student.university_other)}</span>
+      {companies && students ? (
+        <>
+          <Card className="space-y-3">
+            <div>
+              <h2 className="font-semibold text-ink">{t('manage.sheet')}</h2>
+              {sheetUrl ? (
+                <p className="mt-1 break-all text-sm" dir="ltr">
+                  <a href={sheetUrl} target="_blank" rel="noreferrer" className="text-brand-700 underline">
+                    {sheetUrl}
+                  </a>
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-ink-muted">{t('manage.sheetNone')}</p>
+              )}
+              <p className="mt-1 text-xs text-ink-muted">{t('manage.sheetHint')}</p>
+              {googleEmail ? (
+                <p className="mt-1 text-xs text-ink-muted">
+                  {t('manage.sheetOwner')}{' '}
                   <span className="ltr-nums" dir="ltr">
-                    {student.phone}
+                    {googleEmail}
                   </span>
-                  <span className="ltr-nums break-all" dir="ltr">
-                    {student.email}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                </p>
+              ) : manager ? (
+                <p className="mt-1 text-xs text-ink-muted">{t('manage.sheetNotConnected')}</p>
+              ) : null}
+            </div>
+            {manager ? (
+              <ActionForm action={syncSheetAction} submitLabel={t('manage.sheetSync')} variant="secondary">
+                <input type="hidden" name="project_id" value={id} />
+                <input type="hidden" name="locale" value={locale} />
+              </ActionForm>
+            ) : null}
+          </Card>
+
+          <section className="space-y-3">
+            <h2 className="font-semibold text-ink">{t('manage.companies')}</h2>
+            {companies.length === 0 ? (
+              <EmptyState>{t('manage.noCompanies')}</EmptyState>
+            ) : (
+              <ul className="divide-y divide-line rounded-xl border border-line bg-surface shadow-sm">
+                {companies.map((company) => (
+                  <li key={company.id} className="space-y-1 p-4 text-sm text-ink-muted">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-base font-semibold text-ink">{company.company_name}</span>
+                      {company.sponsorship ? <Badge tone="brand">{t('manage.wantsSponsorship')}</Badge> : null}
+                      <span className="ms-auto text-xs">{formatDate(company.created_at, locale)}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      <span>{company.contact_name}</span>
+                      <span className="ltr-nums break-all" dir="ltr">
+                        {company.phone ?? company.email}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-semibold text-ink">{t('manage.students')}</h2>
+            {students.length === 0 ? (
+              <EmptyState>{t('manage.noStudents')}</EmptyState>
+            ) : (
+              <ul className="divide-y divide-line rounded-xl border border-line bg-surface shadow-sm">
+                {students.map((student) => (
+                  <li key={student.id} className="space-y-1 p-4 text-sm text-ink-muted">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-base font-semibold text-ink">{student.name}</span>
+                      <span className="ms-auto text-xs">{formatDate(student.created_at, locale)}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      <span>{universityName(student.university, student.university_other)}</span>
+                      <span className="ltr-nums" dir="ltr">
+                        {student.phone}
+                      </span>
+                      <span className="ltr-nums break-all" dir="ltr">
+                        {student.email}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : (
+        <Alert tone="info">{t('manage.countsOnly')}</Alert>
+      )}
     </div>
   );
 }

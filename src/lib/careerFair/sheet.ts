@@ -6,7 +6,9 @@ import {
   createSpreadsheet,
   ensureColumns,
   ensureNamedTab,
+  ensureRows,
   listTabs,
+  readAllTabs,
   revokeLinkSharing,
   spreadsheetUsable,
   writeTab,
@@ -23,13 +25,12 @@ import en from '../../../messages/en.json';
  * every registration from the public forms. Modelled on Quroosh's
  * applications sheet (lib/quroosh/applicationSheet.ts).
  *
- * Two ways in:
- *   - kickCareerFairAppend, after each registration: appends ONE row to its
- *     tab. With no sheet yet (or one deleted in Drive), builds the whole
- *     sheet instead.
- *   - syncCareerFairSheet, from the managers' "Sync now" (and when they open
- *     registration): rewrites both tabs from the database, creating the
- *     sheet if there is none. The repair for a row that never arrived.
+ * Two ways in, one writer at a time (career_fair_lock_sheet):
+ *   - kickCareerFairSheet, after each registration and when registration is
+ *     opened: adds the rows the sheet does not have yet.
+ *   - syncCareerFairSheet, from the managers' "Sync now": rewrites both tabs
+ *     from the database.
+ * Either makes the sheet if there is none, or it was deleted in Drive.
  *
  * The sheet is made in the Google account connected under Admin → Google —
  * the IT team's — and remembered in `career_fair_settings` (0080). It holds
@@ -37,13 +38,15 @@ import en from '../../../messages/en.json';
  * sharing is switched off on every rebuild, and the account's owner shares
  * it with named people.
  *
- * The database is the record; nothing is read back from the sheet.
+ * The database is the record; only the ids are read back from the sheet.
  */
 
 const STUDENTS_TAB = 'Students';
 const COMPANIES_TAB = 'Companies';
 
-const STUDENT_HEADER = ['Registered', 'Name', 'University', 'Email', 'Mobile', 'Registration ID'];
+/** Heads the last column of both tabs; the id under it is how a row is known to be there. */
+const ID_HEADER = 'Registration ID';
+const STUDENT_HEADER = ['Registered', 'Name', 'University', 'Email', 'Mobile', ID_HEADER];
 const COMPANY_HEADER = [
   'Registered',
   'Organization',
@@ -51,7 +54,7 @@ const COMPANY_HEADER = [
   'Phone',
   'Email',
   'Interested in sponsoring',
-  'Registration ID',
+  ID_HEADER,
 ];
 
 const UNIVERSITY_NAMES: Record<string, string> = en.careerFair.universities;
@@ -87,18 +90,39 @@ async function sheetData(projectId: string): Promise<SheetData | null> {
   return (data as SheetData | null) ?? null;
 }
 
-/**
- * Rewrites both tabs from the database, oldest registration first, creating
- * the sheet (and remembering it) if there is none or it was deleted in
- * Drive. Answers the sheet's address.
- */
-export async function syncCareerFairSheet(projectId: string): Promise<string | null> {
-  if (!isGoogleConfigured()) throw new GoogleNotConnectedError();
-  const data = await sheetData(projectId);
-  if (!data) return null;
+/** Both tabs as they should be: the header, then a row per registration, its id in the last cell. */
+function tabsOf(data: SheetData): { title: string; header: string[]; rows: string[][] }[] {
+  return [
+    { title: STUDENTS_TAB, header: STUDENT_HEADER, rows: data.students.map(studentRow) },
+    { title: COMPANIES_TAB, header: COMPANY_HEADER, rows: data.companies.map(companyRow) },
+  ];
+}
 
+/**
+ * Runs `write` as the only writer of the project's sheet, waiting up to
+ * `patience` milliseconds for another to finish. Everything that decides
+ * what to write must be read inside it.
+ */
+async function withSheetLock(projectId: string, patience: number, write: () => Promise<void>): Promise<void> {
+  const db = createAdminClient();
+  const deadline = Date.now() + patience;
+  for (;;) {
+    const { data: locked, error } = await db.rpc('career_fair_lock_sheet', { p_project: projectId });
+    if (error) throw new Error(`The registrations sheet needs club migration 0080: ${error.message}`);
+    if (locked) break;
+    if (Date.now() >= deadline) throw new Error('The registrations sheet is still being written by another request.');
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  try {
+    await write();
+  } finally {
+    await db.rpc('career_fair_unlock_sheet', { p_project: projectId });
+  }
+}
+
+/** Rewrites both tabs, making the sheet (and remembering it) if there is none. Only inside the lock. */
+async function rebuild(projectId: string, data: SheetData): Promise<void> {
   let spreadsheetId = data.sheet_id;
-  let url = spreadsheetId ? `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit` : null;
   if (!spreadsheetId || !(await spreadsheetUsable(spreadsheetId))) {
     const created = await createSpreadsheet(`${data.name_en} — Career Fair Registrations`, STUDENTS_TAB);
     const { error } = await createAdminClient().rpc('career_fair_save_sheet', {
@@ -108,102 +132,67 @@ export async function syncCareerFairSheet(projectId: string): Promise<string | n
     });
     if (error) throw new Error(error.message);
     spreadsheetId = created.id;
-    url = created.url;
   }
 
   await revokeLinkSharing(spreadsheetId);
-  const tabs = await listTabs(spreadsheetId);
+  const existing = await listTabs(spreadsheetId);
   const claimed = new Set<number>();
-  const studentsId = await ensureNamedTab(spreadsheetId, tabs, claimed, STUDENTS_TAB);
-  const companiesId = await ensureNamedTab(spreadsheetId, tabs, claimed, COMPANIES_TAB);
-
-  await ensureColumns(spreadsheetId, studentsId, STUDENT_HEADER.length);
-  await writeTab(
-    spreadsheetId,
-    studentsId,
-    STUDENTS_TAB,
-    [STUDENT_HEADER, ...data.students.map(studentRow)],
-    headerRowFormat(studentsId),
-  );
-  await ensureColumns(spreadsheetId, companiesId, COMPANY_HEADER.length);
-  await writeTab(
-    spreadsheetId,
-    companiesId,
-    COMPANIES_TAB,
-    [COMPANY_HEADER, ...data.companies.map(companyRow)],
-    headerRowFormat(companiesId),
-  );
-  return url;
+  for (const { title, header, rows } of tabsOf(data)) {
+    const tabId = await ensureNamedTab(spreadsheetId, existing, claimed, title);
+    await ensureColumns(spreadsheetId, tabId, header.length);
+    await ensureRows(spreadsheetId, tabId, rows.length + 1);
+    await writeTab(spreadsheetId, tabId, title, [header, ...rows], headerRowFormat(tabId));
+  }
 }
 
 /**
- * Which registration a form just made, by what is unique about it (0079's
- * indexes): a student's mobile; a company's name and its phone or email.
+ * Sync now: rewrites both tabs from the database, oldest registration first.
+ * Anything typed into them by hand is cleared.
  */
-export type JustRegistered =
-  | { kind: 'student'; phone: string }
-  | { kind: 'company'; company_name: string; reach: string };
-
-/**
- * Appends one registration to its tab. With no sheet yet, a sheet
- * deleted in Drive, or a tab renamed away, the whole sheet is rebuilt
- * instead (which includes this row). Two registrations in the same second
- * with no sheet could each make one; the project keeps the later, and Sync
- * now makes it complete.
- */
-async function appendRegistration(projectId: string, made: JustRegistered): Promise<void> {
-  if (!isGoogleConfigured()) return;
-  const data = await sheetData(projectId);
-  if (!data) return;
-
-  const tabTitle = made.kind === 'company' ? COMPANIES_TAB : STUDENTS_TAB;
-  const sheetId = data.sheet_id;
-  const tabThere = sheetId && (await spreadsheetUsable(sheetId))
-    ? (await listTabs(sheetId)).some((tab) => tab.title === tabTitle)
-    : false;
-  if (!sheetId || !tabThere) {
-    await syncCareerFairSheet(projectId);
-    return;
-  }
-
-  let row: string[] | null = null;
-  if (made.kind === 'student') {
-    const student = data.students.find((s) => s.phone === made.phone);
-    row = student ? studentRow(student) : null;
-  } else {
-    const name = made.company_name.toLowerCase();
-    const company = data.companies.find(
-      (c) => c.company_name.toLowerCase() === name && (c.phone ?? c.email) === made.reach,
-    );
-    row = company ? companyRow(company) : null;
-  }
-  if (row) await appendRows(sheetId, tabTitle, [row]);
+export async function syncCareerFairSheet(projectId: string): Promise<void> {
+  if (!isGoogleConfigured()) throw new GoogleNotConnectedError();
+  await withSheetLock(projectId, 20_000, async () => {
+    const data = await sheetData(projectId);
+    if (data) await rebuild(projectId, data);
+  });
 }
 
 /**
- * Fire-and-forget, after the person has been answered: Google being down or
- * not connected must never fail a registration.
+ * Adds every registration the sheet does not have yet, known by its id
+ * wherever it is on the tab, and touches nothing else. So a row Google
+ * missed arrives with the next registration, and of many registrations in
+ * one moment the first writer adds them all. With no sheet, or a tab that is
+ * missing or has lost its header, it rebuilds instead.
  */
-export function kickCareerFairAppend(projectId: string, made: JustRegistered): void {
-  after(async () => {
-    try {
-      await appendRegistration(projectId, made);
-    } catch (error) {
-      if (error instanceof GoogleNotConnectedError) return;
-      // The message only names the step: no personal data in the logs.
-      console.error('[careerFair/sheet] append failed', error instanceof Error ? error.message : error);
+async function addMissing(projectId: string): Promise<void> {
+  await withSheetLock(projectId, 120_000, async () => {
+    const data = await sheetData(projectId);
+    if (!data) return;
+    const sheetId = data.sheet_id;
+    if (!sheetId || !(await spreadsheetUsable(sheetId))) return rebuild(projectId, data);
+
+    const cells = await readAllTabs(sheetId);
+    const tabs = tabsOf(data).map((tab) => ({ ...tab, known: new Set((cells.get(tab.title) ?? []).flat()) }));
+    if (tabs.some((tab) => !tab.known.has(ID_HEADER))) return rebuild(projectId, data);
+    for (const { title, rows, known } of tabs) {
+      const missing = rows.filter((row) => !known.has(row[row.length - 1]));
+      if (missing.length > 0) await appendRows(sheetId, title, missing);
     }
   });
 }
 
-/** Fire-and-forget full rebuild (registration opened): never fails the action. */
-export function kickCareerFairSheetSync(projectId: string): void {
+/**
+ * Fire-and-forget, after a registration and after registration is opened:
+ * Google being down or not connected must never fail either.
+ */
+export function kickCareerFairSheet(projectId: string): void {
   after(async () => {
     try {
-      await syncCareerFairSheet(projectId);
+      if (isGoogleConfigured()) await addMissing(projectId);
     } catch (error) {
       if (error instanceof GoogleNotConnectedError) return;
-      console.error('[careerFair/sheet] sync failed', error instanceof Error ? error.message : error);
+      // The message only names the step: no personal data in the logs.
+      console.error('[careerFair/sheet] update failed', error instanceof Error ? error.message : error);
     }
   });
 }

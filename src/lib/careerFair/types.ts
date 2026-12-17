@@ -25,8 +25,13 @@ export type CareerFairStudent = {
 
 export type CareerFairOverview = {
   registration_open: boolean;
+  /** Counts for every role, since 0080; before it only managers read, with the lists. */
+  company_count?: number;
+  sponsorship_count?: number;
+  student_count?: number;
   /** The registrations Google Sheet (0080); null until it is made, and before 0080. */
   sheet_url?: string | null;
-  companies: CareerFairCompany[];
-  students: CareerFairStudent[];
+  /** Null for a project member: only managers, the Presidency and HR read the registrations. */
+  companies: CareerFairCompany[] | null;
+  students: CareerFairStudent[] | null;
 };

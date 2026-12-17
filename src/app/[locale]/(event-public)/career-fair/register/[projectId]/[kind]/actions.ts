@@ -2,8 +2,8 @@
 
 import { getTranslations } from 'next-intl/server';
 import { emailDomainExists } from '@/lib/careerFair/emailDomain';
-import { kickCareerFairAppend } from '@/lib/careerFair/sheet';
-import { checkCompany, checkStudent, type CompanyInput, type Problems, type StudentInput } from '@/lib/careerFair/validate';
+import { kickCareerFairSheet } from '@/lib/careerFair/sheet';
+import { checkCompany, checkStudent, type Problems } from '@/lib/careerFair/validate';
 import { UUID } from '@/lib/eventAttendance/api';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -50,15 +50,6 @@ export async function registerAction(_previous: RegisterState, formData: FormDat
   if (!created) return { done: 'already' };
 
   // Into the registrations Google Sheet (0080), after the person is answered.
-  if (company) {
-    const value = checked.value as CompanyInput;
-    kickCareerFairAppend(projectId, {
-      kind: 'company',
-      company_name: value.company_name,
-      reach: value.phone ?? value.email ?? '',
-    });
-  } else {
-    kickCareerFairAppend(projectId, { kind: 'student', phone: (checked.value as StudentInput).phone });
-  }
+  kickCareerFairSheet(projectId);
   return { done: 'created' };
 }

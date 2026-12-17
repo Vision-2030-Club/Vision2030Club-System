@@ -3,11 +3,17 @@
 --
 -- Two things the club asked for on 2026-12-17:
 --
+--   hr       every active member of the HR team. They read everything: the
+--            counts, the link, both lists and the sheet's address.
+--
 --   member   whoever is on the project (app.is_on_project) may open its
---            Career Fair, as in Quroosh and Outreach. They read the counts,
---            the registration link and both lists, and the sheet's link.
---            Opening and closing registration, and rebuilding the sheet,
---            stay the managers'.
+--            Career Fair for the counts and the registration link ONLY. The
+--            registrations are the public's names, phones and emails, and
+--            the club keeps those to the project's managers, the Presidency
+--            and HR.
+--
+--   Opening and closing registration, and rebuilding the sheet, stay the
+--   managers' (projects.manage: the project's PMs and the Presidency).
 --
 --   sheet    one Google Sheet per project with two tabs, Students and
 --            Companies, kept up to date by the app (lib/careerFair/sheet.ts).
@@ -17,15 +23,16 @@
 --
 -- Columns added to 0079's career_fair_settings; nothing else changes shape.
 --
--- Replaced, each from its latest version: 0079's `career_fair_overview`
--- (members may call it; it also answers the sheet's link) and 0078's
--- `my_component_access()` (the Career Fair member branch). Added: one helper
--- and two service-role functions for the sheet. Nothing deleted. Safe to
--- re-run. Needs 0079.
+-- Replaced, each from its latest version: 0079's `career_fair_overview` (by
+-- role, with the sheet's link) and 0078's `my_component_access()` (the Career
+-- Fair branch). Added: one helper and four service-role functions for the
+-- sheet. Nothing deleted. Safe to re-run. Needs 0079.
 -- =============================================================================
 
 alter table career_fair_settings add column if not exists sheet_id  text;
 alter table career_fair_settings add column if not exists sheet_url text;
+-- Until when somebody is writing the sheet (career_fair_lock_sheet).
+alter table career_fair_settings add column if not exists sheet_locked_until timestamptz;
 
 -- `registration_open` has a default, so a row made only to remember the
 -- sheet leaves registration closed.
@@ -34,22 +41,28 @@ alter table career_fair_settings add column if not exists sheet_url text;
 -- Who may read
 -- -----------------------------------------------------------------------------
 
--- A manager (0079's helper), or on the project. Either way the project must
--- carry the component.
-create or replace function app.is_career_fair_reader(p_project uuid)
-returns boolean
+-- The caller's role in a project's Career Fair, or null: no component on the
+-- project, not signed in, or no business there. The strongest one wins.
+create or replace function app.career_fair_role(p_project uuid)
+returns text
 language sql
 stable
 security definer
 set search_path = public, pg_temp
 as $$
-  select app.is_signed_in()
-     and (app.can_manage_project(p_project) or app.is_on_project(p_project))
-     and exists (select 1 from project_components pc
-                  where pc.project_id = p_project and pc.component_key = 'career_fair')
+  select case
+    when p_project is null or not app.is_signed_in() then null
+    when not exists (select 1 from project_components pc
+                      where pc.project_id = p_project
+                        and pc.component_key = 'career_fair') then null
+    when app.can_manage_project(p_project) then 'manager'
+    when app.is_on_team('HR') then 'hr'
+    when app.is_on_project(p_project) then 'member'
+  end
 $$;
 
--- 0079's, readable by the members too, and with the sheet's link.
+-- 0079's, with counts for every role. The lists and the sheet's link are null
+-- for a member: they never leave the database, rather than being hidden.
 create or replace function public.career_fair_overview(p_project uuid)
 returns jsonb
 language plpgsql
@@ -57,13 +70,27 @@ stable
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_role text := app.career_fair_role(p_project);
+  v_counts jsonb;
 begin
-  if not coalesce(app.is_career_fair_reader(p_project), false) then
-    perform app.refuse('forbidden', 'Only the project''s managers and members can read the registrations.');
+  if v_role is null then
+    perform app.refuse('forbidden', 'You may not open this project''s career fair.');
   end if;
-  return jsonb_build_object(
+  v_counts := jsonb_build_object(
     'registration_open',
       coalesce((select s.registration_open from career_fair_settings s where s.project_id = p_project), false),
+    'company_count',
+      (select count(*) from career_fair_companies c where c.project_id = p_project),
+    'sponsorship_count',
+      (select count(*) from career_fair_companies c where c.project_id = p_project and c.sponsorship),
+    'student_count',
+      (select count(*) from career_fair_students s where s.project_id = p_project)
+  );
+  if v_role not in ('manager', 'hr') then
+    return v_counts || jsonb_build_object('sheet_url', null, 'companies', null, 'students', null);
+  end if;
+  return v_counts || jsonb_build_object(
     'sheet_url',
       (select s.sheet_url from career_fair_settings s where s.project_id = p_project),
     'companies',
@@ -139,8 +166,40 @@ begin
 end;
 $$;
 
+-- One writer at a time per sheet. Two servers writing at once lost rows (one
+-- rewriting the sheet over a row the other had just added) and could each
+-- make a sheet of their own. True: the caller has it and must release it.
+-- It lapses after five minutes, the longest a server function may run, so a
+-- crash never blocks the sheet for good.
+create or replace function public.career_fair_lock_sheet(p_project uuid)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into career_fair_settings as s (project_id, sheet_locked_until)
+  values (p_project, now() + interval '5 minutes')
+  on conflict (project_id) do update
+     set sheet_locked_until = excluded.sheet_locked_until
+   where s.sheet_locked_until is null or s.sheet_locked_until < now();
+  return found;
+end;
+$$;
+
+create or replace function public.career_fair_unlock_sheet(p_project uuid)
+returns void
+language sql
+volatile
+security definer
+set search_path = public, pg_temp
+as $$
+  update career_fair_settings set sheet_locked_until = null where project_id = p_project
+$$;
+
 -- -----------------------------------------------------------------------------
--- my_component_access(): 0078's, with the Career Fair's members
+-- my_component_access(): 0078's, with the Career Fair's HR and members
 -- -----------------------------------------------------------------------------
 
 create or replace function public.my_component_access()
@@ -210,9 +269,10 @@ as $$
         when pc.component_key = 'event_attendance'
          and (app.is_on_team('HR') or app.is_receptionist(pc.project_id))
           then 'scanner'
-        -- 0080 Career Fair: everyone on the project reads it.
-        when pc.component_key = 'career_fair' and app.is_on_project(pc.project_id)
-          then 'member'
+        -- 0080 Career Fair: the HR team reads it; the project's members see
+        -- the counts.
+        when pc.component_key = 'career_fair'
+          then app.career_fair_role(pc.project_id)
       end as role
     from project_components pc
     join projects p on p.id = pc.project_id
@@ -230,8 +290,12 @@ revoke execute on function public.career_fair_sheet_data(uuid) from public, anon
 revoke execute on function public.career_fair_save_sheet(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.career_fair_sheet_data(uuid) to service_role;
 grant execute on function public.career_fair_save_sheet(uuid, text, text) to service_role;
+revoke execute on function public.career_fair_lock_sheet(uuid) from public, anon, authenticated;
+revoke execute on function public.career_fair_unlock_sheet(uuid) from public, anon, authenticated;
+grant execute on function public.career_fair_lock_sheet(uuid) to service_role;
+grant execute on function public.career_fair_unlock_sheet(uuid) to service_role;
 
-grant execute on function app.is_career_fair_reader(uuid) to authenticated, service_role;
+grant execute on function app.career_fair_role(uuid) to authenticated, service_role;
 revoke execute on function public.career_fair_overview(uuid) from public, anon;
 grant execute on function public.career_fair_overview(uuid) to authenticated;
 grant execute on function public.my_component_access() to authenticated;
