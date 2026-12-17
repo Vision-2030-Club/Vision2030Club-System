@@ -25,6 +25,8 @@ export type CareerFairStudent = {
 
 export type CareerFairOverview = {
   registration_open: boolean;
+  /** The registrations Google Sheet (0080); null until it is made, and before 0080. */
+  sheet_url?: string | null;
   companies: CareerFairCompany[];
   students: CareerFairStudent[];
 };

@@ -6,17 +6,21 @@ import { Alert, Badge, Card, EmptyState, PageHeader } from '@/components/ui';
 import type { CareerFairOverview } from '@/lib/careerFair/types';
 import { FAIR_UNIVERSITIES } from '@/lib/careerFair/universities';
 import { formatDate, localized } from '@/lib/format';
+import { getCredentials, isGoogleConfigured } from '@/lib/google/auth';
 import { getMyComponentAccess } from '@/lib/interviews/access';
 import { qrDataUrls } from '@/lib/links';
 import { siteUrl } from '@/lib/site';
 import { createClient } from '@/lib/supabase/server';
 import { CopyField } from '../interviews/CopyField';
-import { setRegistrationAction } from './actions';
+import { setRegistrationAction, syncSheetAction } from './actions';
 
 /**
- * The Career Fair component (0079), for the project's managers only: the
- * public registration link and its QR code, opening and closing it, and the
- * companies and students registered so far.
+ * The Career Fair component (0079): the public registration link and its QR
+ * code, opening and closing it, the registrations Google Sheet (0080), and
+ * the companies and students registered so far.
+ *
+ * Managers do everything. The project's members (0080) read it: the link,
+ * the sheet's address and both lists, without the buttons.
  */
 export default async function CareerFairPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
@@ -25,16 +29,23 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
   const access = (await getMyComponentAccess()).find(
     (row) => row.project_id === id && row.component_key === 'career_fair',
   );
-  if (access?.role !== 'manager') notFound();
+  if (access?.role !== 'manager' && access?.role !== 'member') notFound();
+  const manager = access.role === 'manager';
 
   const t = await getTranslations('careerFair');
   const tUniversities = await getTranslations('careerFair.universities');
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('career_fair_overview', { p_project: id });
+  const [{ data, error }, google] = await Promise.all([
+    supabase.rpc('career_fair_overview', { p_project: id }),
+    // Which Google account owns the sheet (the IT team's), for the hint.
+    isGoogleConfigured() ? getCredentials().catch(() => null) : Promise.resolve(null),
+  ]);
+  const googleEmail = google?.google_email ?? null;
 
   const header = (
     <PageHeader
-      back={{ href: `/projects/${id}?details=1`, label: t('manage.projectDetails') }}
+      // A member's project page opens straight back into this one.
+      back={manager ? { href: `/projects/${id}?details=1`, label: t('manage.projectDetails') } : undefined}
       title={t('name')}
       description={localized(access, 'name', locale)}
     />
@@ -48,7 +59,7 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
     );
   }
 
-  const { registration_open: open, companies, students } = data as CareerFairOverview;
+  const { registration_open: open, sheet_url: sheetUrl, companies, students } = data as CareerFairOverview;
   const link = `${siteUrl()}/${locale}/career-fair/register/${id}`;
   const qr = await qrDataUrls(link);
   const universityName = (key: string, other: string | null) => {
@@ -93,17 +104,51 @@ export default async function CareerFairPage({ params }: { params: Promise<{ loc
             >
               {t('manage.qrDownload')}
             </a>
-            <ActionForm
-              action={setRegistrationAction}
-              submitLabel={open ? t('manage.closeAction') : t('manage.openAction')}
-              variant={open ? 'secondary' : 'primary'}
-            >
-              <input type="hidden" name="project_id" value={id} />
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="open" value={open ? 'false' : 'true'} />
-            </ActionForm>
+            {manager ? (
+              <ActionForm
+                action={setRegistrationAction}
+                submitLabel={open ? t('manage.closeAction') : t('manage.openAction')}
+                variant={open ? 'secondary' : 'primary'}
+              >
+                <input type="hidden" name="project_id" value={id} />
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="open" value={open ? 'false' : 'true'} />
+              </ActionForm>
+            ) : null}
           </div>
         </div>
+      </Card>
+
+      <Card className="space-y-3">
+        <div>
+          <h2 className="font-semibold text-ink">{t('manage.sheet')}</h2>
+          {sheetUrl ? (
+            <p className="mt-1 break-all text-sm" dir="ltr">
+              <a href={sheetUrl} target="_blank" rel="noreferrer" className="text-brand-700 underline">
+                {sheetUrl}
+              </a>
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-ink-muted">{t('manage.sheetNone')}</p>
+          )}
+          <p className="mt-1 text-xs text-ink-muted">{t('manage.sheetHint')}</p>
+          {googleEmail ? (
+            <p className="mt-1 text-xs text-ink-muted">
+              {t('manage.sheetOwner')}{' '}
+              <span className="ltr-nums" dir="ltr">
+                {googleEmail}
+              </span>
+            </p>
+          ) : manager ? (
+            <p className="mt-1 text-xs text-ink-muted">{t('manage.sheetNotConnected')}</p>
+          ) : null}
+        </div>
+        {manager ? (
+          <ActionForm action={syncSheetAction} submitLabel={t('manage.sheetSync')} variant="secondary">
+            <input type="hidden" name="project_id" value={id} />
+            <input type="hidden" name="locale" value={locale} />
+          </ActionForm>
+        ) : null}
       </Card>
 
       <section className="space-y-3">
