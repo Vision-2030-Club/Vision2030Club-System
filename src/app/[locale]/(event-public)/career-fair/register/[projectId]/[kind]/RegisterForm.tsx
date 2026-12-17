@@ -3,8 +3,8 @@
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Alert, Button, Input, Label, Select } from '@/components/ui';
+import { FAIR_UNIVERSITIES } from '@/lib/careerFair/universities';
 import { checkCompany, checkStudent, type Kind, type Problems } from '@/lib/careerFair/validate';
-import { UNIVERSITIES } from '@/lib/interviews/types';
 import { registerAction, type RegisterState } from './actions';
 
 /**
@@ -17,7 +17,11 @@ import { registerAction, type RegisterState } from './actions';
  */
 export function RegisterForm({ kind, projectId, locale }: { kind: Kind; projectId: string; locale: string }) {
   const t = useTranslations('careerFair');
-  const tUniversities = useTranslations('interviews.universities');
+  const tUniversities = useTranslations('careerFair.universities');
+  // By name in the reader's language, with "Other" last.
+  const universities = FAIR_UNIVERSITIES.map((key) => ({ key, label: tUniversities(key) })).sort(
+    (a, b) => Number(a.key === 'other') - Number(b.key === 'other') || a.label.localeCompare(b.label, locale),
+  );
   const [university, setUniversity] = useState('');
   const [problems, setProblems] = useState<Problems>({});
   const [state, formAction, pending] = useActionState<RegisterState, FormData>(async (previous, formData) => {
@@ -124,9 +128,9 @@ export function RegisterForm({ kind, projectId, locale }: { kind: Kind; projectI
             'university',
             <Select {...field('university')} value={university} onChange={(e) => setUniversity(e.target.value)}>
               <option value="">{t('register.universityPick')}</option>
-              {UNIVERSITIES.map((key) => (
+              {universities.map(({ key, label }) => (
                 <option key={key} value={key}>
-                  {tUniversities(key)}
+                  {label}
                 </option>
               ))}
             </Select>,

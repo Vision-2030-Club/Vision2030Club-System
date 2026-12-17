@@ -41,8 +41,9 @@ the wrong fields, and the server action runs them again and decides:
   whether the domain exists (`emailDomain.ts`), which catches `gmail.con`. A
   lookup that fails or is slow lets the person through. Nothing proves the
   mailbox is theirs: no message is sent.
-- The universities are the interviews' list (`UNIVERSITIES` in
-  `src/lib/interviews/types.ts`).
+- The universities are the fair's own list, `src/lib/careerFair/universities.ts`,
+  with their names in `careerFair.universities` in both catalogs. Adding one
+  needs no migration; never rename or remove a key, registrations hold it.
 
 Sending twice is one registration: a student's mobile and email are each
 unique per fair, and a company is unique by name and contact. The person is
