@@ -316,6 +316,26 @@ export async function attachComponentAction(
     return ok();
   }
 
+  if (componentKey === 'career_fair') {
+    // Career Fair (0079) lives in this database: the link row is the whole of
+    // attaching. Registration stays closed until a manager opens it.
+    const me = await getMyMember();
+    if (!me) return fail('Not signed in');
+    const supabase = await createClient();
+    const { error } = await supabase.from('project_components').insert({
+      project_id: projectId,
+      component_key: componentKey,
+      external_ref: null,
+      attached_by: me.id,
+    });
+    if (error?.code === '23505') return fail('This project already has Career Fair.');
+    // Before migration 0079 the key is not an allowed one yet.
+    if (error?.code === '23514') return fail('Career Fair needs migration 0079 applied to the club database.');
+    if (error) return fail(error.message);
+    revalidatePath(`/${locale}/projects/${projectId}`);
+    return ok();
+  }
+
   if (componentKey !== 'mock_interviews') return fail('Unknown component.');
 
   const { isInterviewsConfigured, createInterviewsClient } = await import('@/lib/supabase/interviews');

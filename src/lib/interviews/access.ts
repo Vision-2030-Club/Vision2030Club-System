@@ -53,6 +53,7 @@ export const COMPONENT_ROUTES: Record<string, string> = {
   outreach: 'outreach',
   quroosh: 'quroosh',
   event_attendance: 'event-attendance',
+  career_fair: 'career-fair',
 };
 
 export function componentHref(projectId: string, componentKey: string): string {

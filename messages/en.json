@@ -214,7 +214,8 @@
     "component_outreach": "Outreach",
     "componentEditionHint": "Mock Interviews only; ignored for Outreach and Quroosh.",
     "component_quroosh": "Quroosh",
-    "component_event_attendance": "Event attendance"
+    "component_event_attendance": "Event attendance",
+    "component_career_fair": "Career Fair"
   },
   "tasks": {
     "title": "Tasks",
@@ -2594,6 +2595,80 @@
       "days_invalid": "Give both the first and the last day, with the last day not before the first.",
       "pass_not_queued": "Not sent: there is no email on file, or a pass was emailed in the last ten minutes.",
       "invalid": "Some details are missing or not valid.",
+      "network": "We could not send your details. Check your connection and try again; what you typed has been kept.",
+      "unexpected": "Something went wrong. Try again."
+    }
+  },
+  "careerFair": {
+    "name": "Career Fair",
+    "register": {
+      "title": "Register for {name}",
+      "choose": "Are you registering as a company or as a student?",
+      "back": "Change choice",
+      "company": {
+        "option": "Companies",
+        "hint": "Take part or sponsor",
+        "title": "Company registration",
+        "done": "Your company is registered. We will contact you using the details you gave."
+      },
+      "student": {
+        "option": "Students",
+        "hint": "Attend the fair",
+        "title": "Student registration",
+        "done": "You are registered. We look forward to seeing you."
+      },
+      "fields": {
+        "company_name": "Company name",
+        "contact_name": "Contact person’s full name",
+        "contact": "Contact person’s phone or email",
+        "sponsorship": "Would you like to sponsor the event?",
+        "name": "Full name",
+        "university": "University",
+        "university_other": "University name",
+        "email": "Email",
+        "phone": "Phone number"
+      },
+      "contactHint": "Write either one. A number from outside Saudi Arabia needs its country code, for example +971.",
+      "phoneHint": "A number from outside Saudi Arabia needs its country code, for example +971.",
+      "universityPick": "Choose your university",
+      "yes": "Yes",
+      "no": "No",
+      "submit": "Register",
+      "sending": "Sending…",
+      "already": "You are already registered with these details. There is nothing more to do.",
+      "closed": "Registration is closed at the moment.",
+      "notFound": "This registration link is not valid."
+    },
+    "manage": {
+      "projectDetails": "Project details",
+      "notReady": "Career Fair is not ready yet: migration 0079 has to be applied to the club database.",
+      "companies": "Companies",
+      "students": "Students",
+      "sponsorshipRequests": "Sponsorship requests",
+      "wantsSponsorship": "Wants to sponsor",
+      "link": "Registration link",
+      "open": "Open",
+      "closed": "Closed",
+      "openAction": "Open registration",
+      "closeAction": "Close registration",
+      "qrAlt": "QR code of the registration link",
+      "qrDownload": "Download the QR code",
+      "noCompanies": "No companies have registered yet.",
+      "noStudents": "No students have registered yet."
+    },
+    "errors": {
+      "company_invalid": "Please write the company name.",
+      "name_invalid": "Please write the first and last name, in letters only.",
+      "contact_invalid": "Please write a phone number or an email address.",
+      "phone_invalid": "Please check the phone number.",
+      "mobile_invalid": "Please check the mobile number, for example 05XXXXXXXX.",
+      "email_invalid": "Please check the email address, for example name@example.com.",
+      "email_domain": "The part after the @ does not exist. Please check the email address.",
+      "sponsorship_missing": "Please choose yes or no.",
+      "university_missing": "Please choose your university.",
+      "university_other_missing": "Please write your university’s name.",
+      "registration_closed": "Registration is closed at the moment.",
+      "forbidden": "Only the project’s managers can do this.",
       "network": "We could not send your details. Check your connection and try again; what you typed has been kept.",
       "unexpected": "Something went wrong. Try again."
     }

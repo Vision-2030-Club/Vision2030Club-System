@@ -11,6 +11,7 @@ still open. How each part works lives in `docs/`, one file per area.
 | [`docs/interviews.md`](docs/interviews.md) | The Mock Interviews component (افترض): its second database, rooms, the floor, reception, walk-ins, the sheets, feedback. Ends with **"Things easy to break"** |
 | [`docs/quroosh.md`](docs/quroosh.md) | The Quroosh component (قروش): its identity, how it is wired, what is still to build |
 | [`docs/event-attendance.md`](docs/event-attendance.md) | The Event attendance component (حضور الفعالية): the public signing up to a project's event, their pass and its QR code, the gate scanner for the HR team, and the API other components use |
+| [`docs/career-fair.md`](docs/career-fair.md) | The Career Fair component (معرض التوظيف): public early registration for companies and students |
 | [`docs/integrations.md`](docs/integrations.md) | Google (Calendar and Sheets) and push notifications |
 | [`docs/data-and-testing.md`](docs/data-and-testing.md) | Importing the member list and the timeline, the testing rounds with the club, how the real club was loaded |
 | [`docs/spec.md`](docs/spec.md) | The system specification being implemented. Section references in these documents (§2, §3, …) point into it |
@@ -106,6 +107,10 @@ docs/                 how each part works
   event's sign-up link sends Quroosh guests there too. Needs Event
   attendance's sign-up switch open. See "Guests make their own account" in
   `docs/quroosh.md`.
+- **Career Fair early registration** (club migration `0079`, written
+  2026-12-17, **not yet applied**): a public page where companies and
+  students register for a project's fair, and a managers' page with the
+  lists. See `docs/career-fair.md`.
 - The real club is in the database (98 active members when it was loaded on
   2026-09-16). The management team has tested it in rounds since; what each
   round changed is in `docs/data-and-testing.md`.
