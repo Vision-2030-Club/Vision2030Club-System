@@ -19,8 +19,11 @@ const handleLocale = createIntlMiddleware(routing);
  *
  * `/event/...` is Event attendance's public face (0075): an event's sign-up
  * form, and a person's pass, guarded by its unguessable token.
+ *
+ * `/career-fair/...` is the Career Fair's public registration (0079), open to
+ * anyone while the project's managers keep it open.
  */
-const PUBLIC_PATHS = ['/login', '/interviews', '/quroosh', '/event'];
+const PUBLIC_PATHS = ['/login', '/interviews', '/quroosh', '/event', '/career-fair'];
 
 /** Public paths that make no sense once signed in: a member is sent on. */
 const SIGNED_OUT_ONLY_PATHS = ['/login'];
